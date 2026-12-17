@@ -1,0 +1,115 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <h1 class="page-title">Clientes</h1>
+      <p class="page-subtitle">Registro de clientes que pueden rentar vehículos.</p>
+    </div>
+    <button type="button" class="btn btn-primary" (click)="openCreate()">Nuevo cliente</button>
+  </header>
+
+  <form class="toolbar" (submit)="search($event)">
+    <input
+      type="search"
+      placeholder="Buscar por nombre…"
+      [value]="searchTerm()"
+      (input)="onSearchInput($event)"
+    />
+    <button type="submit" class="btn btn-ghost">Buscar</button>
+    @if (searchTerm()) {
+      <button type="button" class="btn btn-ghost" (click)="clearSearch()">Limpiar</button>
+    }
+  </form>
+
+  @if (showForm()) {
+    <form class="card form-card" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <header class="card-header">
+        <h2>{{ editing() ? 'Editar cliente' : 'Nuevo cliente' }}</h2>
+      </header>
+
+      <div class="form-grid">
+        <label class="field">
+          <span>Nombre completo</span>
+          <input type="text" formControlName="fullName" maxlength="120" />
+          @if (form.controls.fullName.touched && form.controls.fullName.invalid) {
+            <small class="field-error">El nombre completo es obligatorio (máx. 120 caracteres).</small>
+          }
+        </label>
+
+        <label class="field">
+          <span>Dirección</span>
+          <input type="text" formControlName="address" maxlength="200" />
+          @if (form.controls.address.touched && form.controls.address.invalid) {
+            <small class="field-error">La dirección es obligatoria (máx. 200 caracteres).</small>
+          }
+        </label>
+
+        <label class="field">
+          <span>Fecha de nacimiento</span>
+          <input type="date" formControlName="birthDate" />
+          @if (form.controls.birthDate.touched && form.controls.birthDate.invalid) {
+            <small class="field-error">La fecha de nacimiento es obligatoria.</small>
+          }
+        </label>
+
+        <label class="field">
+          <span>Teléfono</span>
+          <input type="tel" formControlName="phone" maxlength="20" placeholder="999 888 777" />
+          @if (form.controls.phone.touched && form.controls.phone.invalid) {
+            <small class="field-error">Teléfono inválido (7 a 20 caracteres: números, espacios, + o -).</small>
+          }
+        </label>
+      </div>
+
+      <footer class="form-actions">
+        <button type="button" class="btn btn-ghost" (click)="cancelForm()" [disabled]="saving()">
+          Cancelar
+        </button>
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">
+          {{ saving() ? 'Guardando…' : 'Guardar' }}
+        </button>
+      </footer>
+    </form>
+  }
+
+  <section class="card">
+    @if (loading()) {
+      <p class="empty">Cargando clientes…</p>
+    } @else if (error()) {
+      <p class="alert alert-error" role="alert">{{ error() }}</p>
+    } @else if (clients().length === 0) {
+      <p class="empty">No se encontraron clientes.</p>
+    } @else {
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Nombre completo</th>
+              <th>Dirección</th>
+              <th>Fecha de nacimiento</th>
+              <th>Teléfono</th>
+              <th class="actions-col">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (client of clients(); track client.id) {
+              <tr>
+                <td>{{ client.fullName }}</td>
+                <td>{{ client.address }}</td>
+                <td>{{ formatDate(client.birthDate) }}</td>
+                <td>{{ client.phone }}</td>
+                <td class="actions-col">
+                  <button type="button" class="btn btn-sm btn-ghost" (click)="openEdit(client)">
+                    Editar
+                  </button>
+                  <button type="button" class="btn btn-sm btn-danger" (click)="delete(client)">
+                    Eliminar
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</section>

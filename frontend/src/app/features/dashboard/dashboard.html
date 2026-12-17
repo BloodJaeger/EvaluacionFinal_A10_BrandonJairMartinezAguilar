@@ -1,0 +1,107 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <h1 class="page-title">Panel general</h1>
+      <p class="page-subtitle">Resumen del estado actual de la flotilla y de las rentas.</p>
+    </div>
+    <button type="button" class="btn btn-ghost" (click)="load()" [disabled]="loading()">Actualizar</button>
+  </header>
+
+  @if (error()) {
+    <p class="alert alert-error" role="alert">{{ error() }}</p>
+  }
+
+  <div class="stats-grid">
+    <article class="stat-card">
+      <span class="stat-label">Rentas activas</span>
+      <strong class="stat-value">{{ activeRentals().length }}</strong>
+      <span class="stat-hint">Vehículos actualmente rentados</span>
+    </article>
+    <article class="stat-card">
+      <span class="stat-label">Vehículos disponibles</span>
+      <strong class="stat-value">{{ availableVehicles().length }}</strong>
+      <span class="stat-hint">Listos para asignar</span>
+    </article>
+    <article class="stat-card">
+      <span class="stat-label">Rentas registradas</span>
+      <strong class="stat-value">{{ totalRentals() }}</strong>
+      <span class="stat-hint">Histórico completo</span>
+    </article>
+  </div>
+
+  <div class="panel-grid">
+    <section class="card">
+      <header class="card-header">
+        <h2>Rentas activas</h2>
+        <a class="btn btn-sm btn-ghost" routerLink="/rentals">Ir a rentas</a>
+      </header>
+
+      @if (loading()) {
+        <p class="empty">Cargando información…</p>
+      } @else if (activeRentals().length === 0) {
+        <p class="empty">No hay rentas activas en este momento.</p>
+      } @else {
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Cliente</th>
+                <th>Vehículo</th>
+                <th>Inicio</th>
+                <th>Fin estimado</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (rental of activeRentals(); track rental.id) {
+                <tr>
+                  <td>{{ rental.id }}</td>
+                  <td>{{ rental.client.fullName }}</td>
+                  <td>{{ rental.vehicle.plate }} · {{ rental.vehicle.model }}</td>
+                  <td>{{ formatDate(rental.startDate) }}</td>
+                  <td>{{ formatDate(rental.estimatedEndDate) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+
+    <section class="card">
+      <header class="card-header">
+        <h2>Vehículos disponibles</h2>
+        <a class="btn btn-sm btn-ghost" routerLink="/vehicles">Ir a vehículos</a>
+      </header>
+
+      @if (loading()) {
+        <p class="empty">Cargando información…</p>
+      } @else if (availableVehicles().length === 0) {
+        <p class="empty">No hay vehículos disponibles.</p>
+      } @else {
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Placa</th>
+                <th>Modelo</th>
+                <th>Categoría</th>
+                <th>Tarifa diaria</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (vehicle of availableVehicles(); track vehicle.id) {
+                <tr>
+                  <td>{{ vehicle.plate }}</td>
+                  <td>{{ vehicle.model }}</td>
+                  <td>{{ vehicle.category.name }}</td>
+                  <td>{{ formatAmount(vehicle.dailyRate) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  </div>
+</section>

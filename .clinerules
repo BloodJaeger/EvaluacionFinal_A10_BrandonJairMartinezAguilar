@@ -1,0 +1,30 @@
+# Reglas del Proyecto: Sistema de Renta de Vehículos (Enfoque Académico)
+
+## Contexto y Nivel de Rigor
+- Este es un proyecto universitario/académico. Prioriza **código limpio, funcional y fácil de explicar** sobre arquitecturas empresariales sobre-complejas.
+- Aplica principios SOLID básicos, separación por capas (Controller, Service, Repository, DTO) y manejo global de excepciones (`@ControllerAdvice`), evitando patrones innecesarios que compliquen la lectura.
+- Comenta brevemente las reglas de negocio clave para facilitar su defensa/exposición.
+
+## Stack Tecnoló|co Obligatorio
+- **Base de Datos:** PostgreSQL 17 (ejecutado vía Docker Compose).
+- **Backend:** Java 21, Maven 3.6.3+, Spring Boot 4.2.0, Spring Security + JWT, Spring Data JPA, Validation.
+- **Frontend:** Angular 22, Node.js 24 LTS, TypeScript.
+
+## Reglas de Negocio y Dominio
+- **Rol único:** Solo existe el rol `EMPLOYEE`. No implementar gestión dinámica de roles ni permisos granulares.
+- **Entidades principales:**
+  1. `Employee`: nombre completo, número de empleado (username/login), contraseña encriptada, fecha de nacimiento, teléfono.
+  2. `Client`: nombre completo, dirección, fecha de nacimiento, teléfono.
+  3. `Vehicle`: placa/identificador, modelo/características, categoría (`ECONOMICO`, `SEDAN`, `SUV`), tarifa diaria, estado (`DISPONIBLE`, `RENTADO`, `MANTENIMIENTO`).
+  4. `Rental`: relación con `Client`, `Vehicle`, `Employee`, fecha inicio, fecha fin estimada/real, estado (`ACTIVA`, `FINALIZADA`), total calculado.
+- **Flujo crítico:**
+  - Un vehículo solo puede rentarse si su estado es `DISPONIBLE` (nunca si está `RENTADO` o en `MANTENIMIENTO` / fallas mecánicas).
+  - Al registrar una renta, el vehículo pasa automáticamente a `RENTADO`.
+  - Al registrar una devolución, se actualiza el estado del vehículo (a `DISPONIBLE` o `MANTENIMIENTO` si reporta falla) y se cierra la renta.
+- **Reportes:** Deben ser consultas simples y directas (rentas realizadas, rentas activas, vehículos disponibles).
+
+## Convenciones de Trabajo para Cline
+- **Paso a paso:** Antes de escribir código masivo, propón la estructura de carpetas o el plan de archivos a crear y espera confirmación.
+- **Entregables incluidos:** Mantén siempre actualizados los scripts `schema.sql` (DDL) y `data.sql` (DML con al menos 2 empleados precargados), así como el `README.md` y documentación técnica básica en `/docs`.
+- **Pruebas:** Crea pruebas unitarias pragmáticas (JUnit 5 + Mockito) enfocadas principalmente en el servicio de rentas y devoluciones (validar disponibilidad y cambio de estados).
+- **Idioma:** Todo el código (clases, variables, endpoints) puede ir en inglés estándar, pero los mensajes de error, comentarios explicativos, interfaz de usuario (Angular) y documentación deben estar en **español**.

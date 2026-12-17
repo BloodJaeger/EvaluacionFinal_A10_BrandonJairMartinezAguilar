@@ -1,0 +1,52 @@
+# =====================================================================
+# Proyecto    : Sistema de Renta de Vehículos
+# Archivo     : application.yml (backend Spring Boot)
+# Descripción : Configuración única para ejecución LOCAL con PostgreSQL 17
+#               en el puerto 5432 (sin Docker).
+#
+# Credenciales: se pueden sobreescribir con variables de entorno sin tocar
+#               este archivo: DB_HOST, DB_PORT, DB_NAME, DB_USERNAME,
+#               DB_PASSWORD, JWT_SECRET, JWT_EXPIRATION_HOURS.
+#
+# La base de datos se crea con database/schema.sql + database/data.sql;
+# el backend usa ddl-auto: validate (solo verifica el mapeo, no crea tablas).
+# =====================================================================
+server:
+  port: 8080
+
+spring:
+  application:
+    name: rental-vehicles-api
+
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:rental_vehicles}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:postgres}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+
+  mvc:
+    # Usamos nuestro propio formato de error (@RestControllerAdvice),
+    # no el formato Problem Details de Spring.
+    problemdetails:
+      enabled: false
+
+# ---------------------------------------------------------------------
+# JWT: firma HMAC-SHA256. El secreto debe tener al menos 32 caracteres.
+# ---------------------------------------------------------------------
+jwt:
+  secret: ${JWT_SECRET:renta-vehiculos-clave-secreta-examen-final-2026-ut}
+  expiration-hours: ${JWT_EXPIRATION_HOURS:8}
+
+logging:
+  level:
+    root: INFO
+    com.rentavehiculos: INFO

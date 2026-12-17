@@ -1,0 +1,48 @@
+<div class="app-layout">
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-icon">RV</span>
+      <div>
+        <strong>Renta de Vehículos</strong>
+        <small>Gestión de flotilla</small>
+      </div>
+    </div>
+
+    <nav class="nav" aria-label="Navegación principal">
+      <a routerLink="/dashboard" routerLinkActive="active">Panel</a>
+      <a routerLink="/clients" routerLinkActive="active">Clientes</a>
+      <a routerLink="/vehicles" routerLinkActive="active">Vehículos</a>
+      <a routerLink="/rentals" routerLinkActive="active">Rentas</a>
+      <a routerLink="/reports" routerLinkActive="active">Reportes</a>
+    </nav>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="user">
+        @if (auth.currentEmployee(); as employee) {
+          <span class="user-name">{{ employee.fullName }}</span>
+          <span class="user-badge">{{ employee.employeeNumber }}</span>
+        }
+      </div>
+      <button type="button" class="btn btn-ghost" (click)="logout()">Cerrar sesión</button>
+    </header>
+
+    @if (notifications.current(); as note) {
+      <div
+        class="toast"
+        role="status"
+        [class.toast-success]="note.type === 'success'"
+        [class.toast-error]="note.type === 'error'"
+        [class.toast-info]="note.type === 'info'"
+      >
+        <span>{{ note.text }}</span>
+        <button type="button" class="toast-close" aria-label="Cerrar" (click)="dismissNotification()">×</button>
+      </div>
+    }
+
+    <main class="content">
+      <router-outlet />
+    </main>
+  </div>
+</div>

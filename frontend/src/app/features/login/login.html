@@ -1,0 +1,48 @@
+<div class="login-page">
+  <form class="login-card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <header>
+      <span class="brand-icon">RV</span>
+      <h1>Renta de Vehículos</h1>
+      <p>Sistema de gestión · Acceso de empleados</p>
+    </header>
+
+    @if (errorMessage()) {
+      <p class="alert alert-error" role="alert">{{ errorMessage() }}</p>
+    }
+
+    <label class="field">
+      <span>Número de empleado</span>
+      <input
+        type="text"
+        formControlName="employeeNumber"
+        placeholder="EMP001"
+        autocomplete="username"
+        autofocus
+      />
+      @if (form.controls.employeeNumber.touched && form.controls.employeeNumber.invalid) {
+        <small class="field-error">El número de empleado es obligatorio.</small>
+      }
+    </label>
+
+    <label class="field">
+      <span>Contraseña</span>
+      <input
+        type="password"
+        formControlName="password"
+        placeholder="••••••••"
+        autocomplete="current-password"
+      />
+      @if (form.controls.password.touched && form.controls.password.invalid) {
+        <small class="field-error">La contraseña es obligatoria.</small>
+      }
+    </label>
+
+    <button type="submit" class="btn btn-primary btn-block" [disabled]="loading()">
+      {{ loading() ? 'Ingresando…' : 'Iniciar sesión' }}
+    </button>
+
+    <p class="login-hint">
+      Usuarios de prueba: <strong>EMP001</strong> / <strong>Empleado123*</strong>
+    </p>
+  </form>
+</div>

@@ -1,0 +1,169 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <h1 class="page-title">Vehículos</h1>
+      <p class="page-subtitle">Flotilla disponible, rentada o en mantenimiento.</p>
+    </div>
+    <button type="button" class="btn btn-primary" (click)="openCreate()">Nuevo vehículo</button>
+  </header>
+
+  <form class="toolbar" [formGroup]="filterForm" (submit)="applyFilters($event)">
+    <select formControlName="status" (change)="load()" aria-label="Filtrar por estado">
+      <option value="">Todos los estados</option>
+      <option value="DISPONIBLE">Disponible</option>
+      <option value="RENTADO">Rentado</option>
+      <option value="MANTENIMIENTO">Mantenimiento</option>
+    </select>
+    <select formControlName="categoryId" (change)="load()" aria-label="Filtrar por categoría">
+      <option value="">Todas las categorías</option>
+      @for (category of categories(); track category.id) {
+        <option [value]="category.id">{{ category.name }}</option>
+      }
+    </select>
+    <button type="submit" class="btn btn-ghost">Filtrar</button>
+  </form>
+
+  @if (showForm()) {
+    <form class="card form-card" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <header class="card-header">
+        <h2>{{ editing() ? 'Editar vehículo' : 'Nuevo vehículo' }}</h2>
+      </header>
+
+      <div class="form-grid">
+        <label class="field">
+          <span>Placa</span>
+          <input type="text" formControlName="plate" maxlength="10" placeholder="ABC-123" />
+          @if (form.controls.plate.touched && form.controls.plate.invalid) {
+            <small class="field-error">Placa inválida: formato ABC-123 o ABC-1234.</small>
+          }
+        </label>
+
+        <label class="field">
+          <span>Modelo</span>
+          <input type="text" formControlName="model" maxlength="80" placeholder="Toyota Yaris 2024" />
+          @if (form.controls.model.touched && form.controls.model.invalid) {
+            <small class="field-error">El modelo es obligatorio (máx. 80 caracteres).</small>
+          }
+        </label>
+
+        <label class="field">
+          <span>Tarifa diaria</span>
+          <input type="number" formControlName="dailyRate" min="0.01" step="0.01" />
+          @if (form.controls.dailyRate.touched && form.controls.dailyRate.invalid) {
+            <small class="field-error">La tarifa diaria debe ser mayor que 0.</small>
+          }
+        </label>
+
+        <label class="field">
+          <span>Categoría</span>
+          <select formControlName="categoryId">
+            <option [ngValue]="0" disabled>Selecciona una categoría</option>
+            @for (category of categories(); track category.id) {
+              <option [ngValue]="category.id">
+                {{ category.name }} (base {{ formatAmount(category.baseDailyRate) }})
+              </option>
+            }
+          </select>
+          @if (form.controls.categoryId.touched && form.controls.categoryId.invalid) {
+            <small class="field-error">La categoría es obligatoria.</small>
+          }
+        </label>
+
+        <label class="field field-wide">
+          <span>Características</span>
+          <textarea
+            formControlName="characteristics"
+            rows="2"
+            maxlength="300"
+            placeholder="Aire acondicionado, 5 pasajeros, transmisión automática…"
+          ></textarea>
+          @if (form.controls.characteristics.touched && form.controls.characteristics.invalid) {
+            <small class="field-error">Las características no pueden superar los 300 caracteres.</small>
+          }
+        </label>
+      </div>
+
+      <footer class="form-actions">
+        <button type="button" class="btn btn-ghost" (click)="cancelForm()" [disabled]="saving()">
+          Cancelar
+        </button>
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">
+          {{ saving() ? 'Guardando…' : 'Guardar' }}
+        </button>
+      </footer>
+    </form>
+  }
+
+  <section class="card">
+    @if (loading()) {
+      <p class="empty">Cargando vehículos…</p>
+    } @else if (error()) {
+      <p class="alert alert-error" role="alert">{{ error() }}</p>
+    } @else if (vehicles().length === 0) {
+      <p class="empty">No se encontraron vehículos con los filtros seleccionados.</p>
+    } @else {
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Placa</th>
+              <th>Modelo</th>
+              <th>Categoría</th>
+              <th>Características</th>
+              <th>Tarifa diaria</th>
+              <th>Estado</th>
+              <th class="actions-col">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (vehicle of vehicles(); track vehicle.id) {
+              <tr>
+                <td><strong>{{ vehicle.plate }}</strong></td>
+                <td>{{ vehicle.model }}</td>
+                <td>{{ vehicle.category.name }}</td>
+                <td class="muted">{{ vehicle.characteristics || '—' }}</td>
+                <td>{{ formatAmount(vehicle.dailyRate) }}</td>
+                <td>
+                  <span
+                    class="badge"
+                    [class.badge-disponible]="vehicle.status === 'DISPONIBLE'"
+                    [class.badge-rentado]="vehicle.status === 'RENTADO'"
+                    [class.badge-mantenimiento]="vehicle.status === 'MANTENIMIENTO'"
+                  >
+                    {{ statusLabel(vehicle.status) }}
+                  </span>
+                </td>
+                <td class="actions-col">
+                  <button type="button" class="btn btn-sm btn-ghost" (click)="openEdit(vehicle)">
+                    Editar
+                  </button>
+                  @if (vehicle.status === 'DISPONIBLE') {
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-warning"
+                      (click)="changeStatus(vehicle, 'MANTENIMIENTO')"
+                    >
+                      Mantenimiento
+                    </button>
+                  }
+                  @if (vehicle.status === 'MANTENIMIENTO') {
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-primary"
+                      (click)="changeStatus(vehicle, 'DISPONIBLE')"
+                    >
+                      Disponible
+                    </button>
+                  }
+                  <button type="button" class="btn btn-sm btn-danger" (click)="delete(vehicle)">
+                    Eliminar
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</section>

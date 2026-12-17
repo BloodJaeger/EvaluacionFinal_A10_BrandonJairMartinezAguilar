@@ -1,0 +1,44 @@
+# =====================================================================
+# Sistema de Renta de Vehículos - Infraestructura local de Base de Datos
+# ---------------------------------------------------------------------
+# Servicio : PostgreSQL 17
+# Uso      : docker compose up -d      -> levanta la base de datos
+#            docker compose ps         -> ver estado / healthcheck
+#            docker compose down      -> detiene el contenedor (conserva datos)
+#            docker compose down -v   -> detiene y BORRA el volumen de datos
+#
+# Al crear el volumen por primera vez, PostgreSQL ejecuta en orden
+# alfabético los scripts montados en /docker-entrypoint-initdb.d:
+#   01-schema.sql -> DDL (tablas, restricciones, índices)
+#   02-data.sql   -> DML (datos semilla)
+# =====================================================================
+services:
+  postgres:
+    image: postgres:17
+    container_name: rental-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: rental_vehicles
+      POSTGRES_USER: rental_app
+      POSTGRES_PASSWORD: rental_app_2026
+      TZ: America/Guayaquil
+      PGTZ: America/Guayaquil
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C"
+    ports:
+      # El equipo anfitrión ya tiene un PostgreSQL local ocupando el puerto 5432,
+      # por eso la aplicación se publica en el puerto 5433 del host.
+      - "5433:5432"
+    volumes:
+      - rental_pgdata:/var/lib/postgresql/data
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./database/data.sql:/docker-entrypoint-initdb.d/02-data.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rental_app -d rental_vehicles"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+volumes:
+  rental_pgdata:
+    name: rental_pgdata

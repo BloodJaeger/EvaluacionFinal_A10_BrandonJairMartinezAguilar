@@ -1,0 +1,207 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <h1 class="page-title">Reportes</h1>
+      <p class="page-subtitle">Consultas simples de rentas y disponibilidad de la flotilla.</p>
+    </div>
+    <button type="button" class="btn btn-ghost" (click)="reloadCurrent()" [disabled]="loading()">
+      Actualizar
+    </button>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button
+      type="button"
+      class="tab"
+      role="tab"
+      [class.active]="activeTab() === 'rentals'"
+      (click)="selectTab('rentals')"
+    >
+      Rentas realizadas
+    </button>
+    <button
+      type="button"
+      class="tab"
+      role="tab"
+      [class.active]="activeTab() === 'active'"
+      (click)="selectTab('active')"
+    >
+      Rentas activas ({{ activeRentals().length }})
+    </button>
+    <button
+      type="button"
+      class="tab"
+      role="tab"
+      [class.active]="activeTab() === 'available'"
+      (click)="selectTab('available')"
+    >
+      Vehículos disponibles ({{ availableVehicles().length }})
+    </button>
+  </div>
+
+  @if (error()) {
+    <p class="alert alert-error" role="alert">{{ error() }}</p>
+  }
+
+  @if (activeTab() === 'rentals') {
+    <form class="toolbar" [formGroup]="filterForm" (submit)="loadRentals($event)">
+      <label class="inline-field">
+        <span>Estado</span>
+        <select formControlName="status">
+          <option value="">Todas</option>
+          <option value="ACTIVA">Activas</option>
+          <option value="FINALIZADA">Finalizadas</option>
+        </select>
+      </label>
+      <label class="inline-field">
+        <span>Desde</span>
+        <input type="date" formControlName="from" />
+      </label>
+      <label class="inline-field">
+        <span>Hasta</span>
+        <input type="date" formControlName="to" />
+      </label>
+      <button type="submit" class="btn btn-primary">Generar reporte</button>
+    </form>
+
+    <div class="stats-grid">
+      <article class="stat-card">
+        <span class="stat-label">Rentas encontradas</span>
+        <strong class="stat-value">{{ rentals().length }}</strong>
+        <span class="stat-hint">Según los filtros aplicados</span>
+      </article>
+      <article class="stat-card">
+        <span class="stat-label">Ingresos cerrados</span>
+        <strong class="stat-value">{{ formatAmount(totalIncome()) }}</strong>
+        <span class="stat-hint">Suma de los totales de rentas finalizadas</span>
+      </article>
+    </div>
+
+    <section class="card">
+      @if (loading()) {
+        <p class="empty">Cargando reporte…</p>
+      } @else if (rentals().length === 0) {
+        <p class="empty">No hay rentas para los filtros seleccionados.</p>
+      } @else {
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Cliente</th>
+                <th>Vehículo</th>
+                <th>Empleado</th>
+                <th>Inicio</th>
+                <th>Fin estimado</th>
+                <th>Devolución</th>
+                <th>Tarifa</th>
+                <th>Total</th>
+                <th>Estado</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (rental of rentals(); track rental.id) {
+                <tr>
+                  <td>{{ rental.id }}</td>
+                  <td>{{ rental.client.fullName }}</td>
+                  <td>{{ rental.vehicle.plate }} · {{ rental.vehicle.model }}</td>
+                  <td>{{ rental.employee.employeeNumber }}</td>
+                  <td>{{ formatDate(rental.startDate) }}</td>
+                  <td>{{ formatDate(rental.estimatedEndDate) }}</td>
+                  <td>{{ formatDate(rental.actualEndDate) }}</td>
+                  <td>{{ formatAmount(rental.dailyRate) }}</td>
+                  <td>{{ formatAmount(rental.totalAmount) }}</td>
+                  <td>
+                    <span
+                      class="badge"
+                      [class.badge-activa]="rental.status === 'ACTIVA'"
+                      [class.badge-finalizada]="rental.status === 'FINALIZADA'"
+                    >
+                      {{ rental.status === 'ACTIVA' ? 'Activa' : 'Finalizada' }}
+                    </span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+
+  @if (activeTab() === 'active') {
+    <section class="card">
+      @if (loading()) {
+        <p class="empty">Cargando rentas activas…</p>
+      } @else if (activeRentals().length === 0) {
+        <p class="empty">No hay rentas activas en este momento.</p>
+      } @else {
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Cliente</th>
+                <th>Teléfono</th>
+                <th>Vehículo</th>
+                <th>Inicio</th>
+                <th>Fin estimado</th>
+                <th>Tarifa congelada</th>
+                <th>Registrada por</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (rental of activeRentals(); track rental.id) {
+                <tr>
+                  <td>{{ rental.id }}</td>
+                  <td>{{ rental.client.fullName }}</td>
+                  <td>{{ rental.client.phone }}</td>
+                  <td>{{ rental.vehicle.plate }} · {{ rental.vehicle.model }}</td>
+                  <td>{{ formatDate(rental.startDate) }}</td>
+                  <td>{{ formatDate(rental.estimatedEndDate) }}</td>
+                  <td>{{ formatAmount(rental.dailyRate) }}</td>
+                  <td>{{ rental.employee.fullName }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+
+  @if (activeTab() === 'available') {
+    <section class="card">
+      @if (loading()) {
+        <p class="empty">Cargando vehículos disponibles…</p>
+      } @else if (availableVehicles().length === 0) {
+        <p class="empty">No hay vehículos disponibles para rentar.</p>
+      } @else {
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Placa</th>
+                <th>Modelo</th>
+                <th>Categoría</th>
+                <th>Tarifa diaria</th>
+                <th>Características</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (vehicle of availableVehicles(); track vehicle.id) {
+                <tr>
+                  <td><strong>{{ vehicle.plate }}</strong></td>
+                  <td>{{ vehicle.model }}</td>
+                  <td>{{ vehicle.category.name }}</td>
+                  <td>{{ formatAmount(vehicle.dailyRate) }}</td>
+                  <td class="muted">{{ vehicle.characteristics || '—' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+</section>

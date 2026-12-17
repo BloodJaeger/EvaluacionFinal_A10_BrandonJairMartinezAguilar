@@ -1,0 +1,227 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <h1 class="page-title">Rentas y devoluciones</h1>
+      <p class="page-subtitle">Registra la salida de vehículos y su devolución.</p>
+    </div>
+    <button type="button" class="btn btn-primary" (click)="openRentalForm()">Nueva renta</button>
+  </header>
+
+  <div class="toolbar">
+    <label class="inline-field">
+      <span>Estado</span>
+      <select [value]="statusFilter()" (change)="onFilterChange($event)" aria-label="Filtrar por estado">
+        <option value="">Todas</option>
+        <option value="ACTIVA">Activas</option>
+        <option value="FINALIZADA">Finalizadas</option>
+      </select>
+    </label>
+    <button type="button" class="btn btn-ghost" (click)="load()" [disabled]="loading()">Actualizar</button>
+  </div>
+
+  @if (showRentalForm()) {
+    <form class="card form-card" [formGroup]="rentalForm" (ngSubmit)="createRental()" novalidate>
+      <header class="card-header">
+        <h2>Nueva renta</h2>
+      </header>
+
+      <p class="hint">
+        Solo se muestran vehículos en estado DISPONIBLE. Al registrar la renta, el vehículo pasa
+        automáticamente a estado RENTADO (RN-01 y RN-02).
+      </p>
+
+      <div class="form-grid">
+        <label class="field">
+          <span>Cliente</span>
+          <select formControlName="clientId">
+            <option [ngValue]="0" disabled>Selecciona un cliente</option>
+            @for (client of clients(); track client.id) {
+              <option [ngValue]="client.id">{{ client.fullName }} · {{ client.phone }}</option>
+            }
+          </select>
+          @if (rentalForm.controls.clientId.touched && rentalForm.controls.clientId.invalid) {
+            <small class="field-error">El cliente es obligatorio.</small>
+          }
+        </label>
+
+        <label class="field">
+          <span>Vehículo disponible</span>
+          <select formControlName="vehicleId">
+            <option [ngValue]="0" disabled>Selecciona un vehículo</option>
+            @for (vehicle of availableVehicles(); track vehicle.id) {
+              <option [ngValue]="vehicle.id">
+                {{ vehicle.plate }} · {{ vehicle.model }} · {{ formatAmount(vehicle.dailyRate) }}/día
+              </option>
+            }
+          </select>
+          @if (rentalForm.controls.vehicleId.touched && rentalForm.controls.vehicleId.invalid) {
+            <small class="field-error">El vehículo es obligatorio.</small>
+          }
+        </label>
+
+        <label class="field">
+          <span>Fecha de inicio</span>
+          <input type="date" formControlName="startDate" [min]="today" />
+          @if (rentalForm.controls.startDate.touched && rentalForm.controls.startDate.invalid) {
+            <small class="field-error">La fecha de inicio es obligatoria.</small>
+          }
+        </label>
+
+        <label class="field">
+          <span>Fecha de fin estimada</span>
+          <input type="date" formControlName="estimatedEndDate" [min]="today" />
+          @if (
+            rentalForm.controls.estimatedEndDate.touched &&
+            rentalForm.controls.estimatedEndDate.invalid
+          ) {
+            <small class="field-error">La fecha de fin estimada es obligatoria.</small>
+          }
+        </label>
+      </div>
+
+      <footer class="form-actions">
+        <button type="button" class="btn btn-ghost" (click)="cancelRentalForm()" [disabled]="saving()">
+          Cancelar
+        </button>
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">
+          {{ saving() ? 'Registrando…' : 'Registrar renta' }}
+        </button>
+      </footer>
+    </form>
+  }
+
+  @if (returningRental(); as rental) {
+    <form class="card form-card" [formGroup]="returnForm" (ngSubmit)="confirmReturn()" novalidate>
+      <header class="card-header">
+        <h2>Devolución de la renta #{{ rental.id }}</h2>
+      </header>
+
+      <dl class="summary-grid">
+        <div><dt>Cliente</dt><dd>{{ rental.client.fullName }}</dd></div>
+        <div><dt>Vehículo</dt><dd>{{ rental.vehicle.plate }} · {{ rental.vehicle.model }}</dd></div>
+        <div><dt>Inicio</dt><dd>{{ formatDate(rental.startDate) }}</dd></div>
+        <div><dt>Fin estimado</dt><dd>{{ formatDate(rental.estimatedEndDate) }}</dd></div>
+        <div><dt>Tarifa congelada</dt><dd>{{ formatAmount(rental.dailyRate) }}</dd></div>
+      </dl>
+
+      <div class="form-grid">
+        <label class="field">
+          <span>Fecha real de devolución</span>
+          <input type="date" formControlName="actualEndDate" />
+          @if (
+            returnForm.controls.actualEndDate.touched &&
+            returnForm.controls.actualEndDate.invalid
+          ) {
+            <small class="field-error">La fecha real de devolución es obligatoria.</small>
+          }
+        </label>
+
+        <label class="checkbox-field">
+          <input type="checkbox" formControlName="reportedFault" />
+          <span>Reportar falla mecánica (el vehículo pasará a MANTENIMIENTO)</span>
+        </label>
+
+        <label class="field field-wide">
+          <span>Observaciones</span>
+          <textarea
+            formControlName="returnNotes"
+            rows="2"
+            maxlength="300"
+            placeholder="Detalles de la devolución o de la falla reportada…"
+          ></textarea>
+          @if (returnForm.controls.returnNotes.touched && returnForm.controls.returnNotes.invalid) {
+            <small class="field-error">Las observaciones no pueden superar los 300 caracteres.</small>
+          }
+        </label>
+      </div>
+
+      @if (returnPreview()) {
+        <p class="hint"><strong>Total estimado:</strong> {{ returnPreview() }}</p>
+      }
+
+      <p class="hint">
+        Regla RN-09: el total se calcula con los días transcurridos (mínimo 1 día) multiplicados por
+        la tarifa congelada al momento de rentar.
+      </p>
+
+      <footer class="form-actions">
+        <button type="button" class="btn btn-ghost" (click)="cancelReturnForm()" [disabled]="saving()">
+          Cancelar
+        </button>
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">
+          {{ saving() ? 'Registrando…' : 'Confirmar devolución' }}
+        </button>
+      </footer>
+    </form>
+  }
+
+  <section class="card">
+    @if (loading()) {
+      <p class="empty">Cargando rentas…</p>
+    } @else if (error()) {
+      <p class="alert alert-error" role="alert">{{ error() }}</p>
+    } @else if (rentals().length === 0) {
+      <p class="empty">No hay rentas que mostrar.</p>
+    } @else {
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Cliente</th>
+              <th>Vehículo</th>
+              <th>Inicio</th>
+              <th>Fin estimado</th>
+              <th>Devolución</th>
+              <th>Tarifa</th>
+              <th>Total</th>
+              <th>Estado</th>
+              <th>Observaciones</th>
+              <th class="actions-col">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (rental of rentals(); track rental.id) {
+              <tr>
+                <td>{{ rental.id }}</td>
+                <td>{{ rental.client.fullName }}</td>
+                <td>{{ rental.vehicle.plate }} · {{ rental.vehicle.model }}</td>
+                <td>{{ formatDate(rental.startDate) }}</td>
+                <td>{{ formatDate(rental.estimatedEndDate) }}</td>
+                <td>{{ formatDate(rental.actualEndDate) }}</td>
+                <td>{{ formatAmount(rental.dailyRate) }}</td>
+                <td>{{ formatAmount(rental.totalAmount) }}</td>
+                <td>
+                  <span
+                    class="badge"
+                    [class.badge-activa]="rental.status === 'ACTIVA'"
+                    [class.badge-finalizada]="rental.status === 'FINALIZADA'"
+                  >
+                    {{ statusLabel(rental.status) }}
+                  </span>
+                  @if (rental.reportedFault) {
+                    <span class="badge badge-mantenimiento">Falla</span>
+                  }
+                </td>
+                <td class="muted">{{ rental.returnNotes || '—' }}</td>
+                <td class="actions-col">
+                  @if (rental.status === 'ACTIVA') {
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-primary"
+                      (click)="openReturnForm(rental)"
+                    >
+                      Registrar devolución
+                    </button>
+                  } @else {
+                    <span class="muted">Cerrada</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</section>
